@@ -13,8 +13,8 @@ import {
 } from '@/components/ui/select'
 import { useForm, SubmitHandler } from 'react-hook-form'
 import { EmailForm } from '../types'
-import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Enquiry, enquirySchema } from './schema'
 import {
   Form,
   FormControl,
@@ -29,31 +29,19 @@ import { OctagonAlertIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
-const phoneRegex = new RegExp(
-  /^([+]?[\s0-9]+)?(\d{3}|[(]?[0-9]+[)])?([-]?[\s]?[0-9])+$/
-)
-
-const formSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
-  email: z.string().email().min(1, 'Email is required'),
-  phone: z.string().regex(phoneRegex, 'Phone number is invalid'),
-  reason: z.string().min(1, 'Reason is required'),
-  message: z.string().min(1, 'Message is required'),
-})
-
 export type ContactFormProps = {
   onSuccess: () => void
 }
 
 export function ContactForm({ onSuccess }: ContactFormProps) {
   const [error, setError] = useState<Error | null>(null)
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<Enquiry>({
+    resolver: zodResolver(enquirySchema),
     defaultValues: {
       name: '',
       email: '',
       phone: '',
-      reason: '',
+      reason: undefined,
       message: '',
     },
     mode: 'all',
@@ -83,7 +71,7 @@ export function ContactForm({ onSuccess }: ContactFormProps) {
     },
   })
 
-  const onSubmit: SubmitHandler<z.infer<typeof formSchema>> = async (data) => {
+  const onSubmit: SubmitHandler<Enquiry> = async (data) => {
     return await mutateAsync(data)
   }
   return (
