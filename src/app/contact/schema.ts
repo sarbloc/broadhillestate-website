@@ -8,25 +8,30 @@ export const ENQUIRY_REASONS = [
   'General enquiries',
 ] as const
 
-const phoneRegex = new RegExp(
-  /^([+]?[\s0-9]+)?(\d{3}|[(]?[0-9]+[)])?([-]?[\s]?[0-9])+$/
-)
+// Digits, spaces, brackets, dashes and an optional leading +. A single
+// character class with no nested repetition, so matching stays linear-time
+// on untrusted input.
+const phoneRegex = /^\+?[0-9\s()-]+$/
 
 // Shared by the contact form and /api/email, so the server enforces the same
 // rules the browser does.
 export const enquirySchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100, 'Name is too long'),
+  // `.pipe` only runs the pattern checks once the length check has passed:
+  // zod otherwise runs every check, so an oversized value would still be
+  // fed to the pattern.
   email: z
     .string()
     .trim()
     .min(1, 'Email is required')
     .max(254, 'Email is too long')
-    .email(),
+    .pipe(z.string().email()),
   phone: z
     .string()
     .trim()
+    .min(7, 'Phone number is invalid')
     .max(30, 'Phone number is too long')
-    .regex(phoneRegex, 'Phone number is invalid'),
+    .pipe(z.string().regex(phoneRegex, 'Phone number is invalid')),
   reason: z.enum(ENQUIRY_REASONS, {
     errorMap: () => ({ message: 'Reason is required' }),
   }),
